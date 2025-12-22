@@ -1,0 +1,79 @@
+# 实验配置文件
+
+# 阵列参数
+array:
+  num_antennas: 8           # 阵元数量
+  element_spacing: 0.5      # 阵元间距（波长的倍数）
+  num_sources: 2            # 信号源数量
+
+# 数据生成参数
+data_generation:
+  train_samples: 10000      # 训练样本数
+  val_samples: 2000         # 验证样本数
+  test_samples: 2000        # 测试样本数
+  num_snapshots: 100        # 快拍数
+  snr_range: [-5, 20]       # SNR范围（dB）
+  angle_range: [-60, 60]    # 角度范围（度）
+  min_angle_sep: 10         # 最小角度间隔（度）
+  grid_size: 181            # 角度网格大小
+
+# 训练参数
+training:
+  batch_size: 64
+  num_epochs: 100
+  learning_rate: 0.001
+  weight_decay: 0.00001
+  optimizer: Adam
+  scheduler:
+    type: ReduceLROnPlateau
+    factor: 0.5
+    patience: 5
+
+  # 早停
+  early_stopping:
+    enabled: true
+    patience: 15
+    min_delta: 0.001
+
+# 模型参数
+models:
+  cnn:
+    conv_channels: [64, 128, 256]
+    fc_layers: [512, 256]
+    dropout: [0.5, 0.3]
+
+  rnn:
+    hidden_size: 256
+    num_layers: 2
+    bidirectional: true
+    fc_layers: [512, 256]
+    dropout: [0.5, 0.3]
+
+  transformer:
+    d_model: 256
+    nhead: 8
+    num_layers: 4
+    dim_feedforward: 1024
+    fc_layers: [512, 256]
+    dropout: [0.5, 0.3]
+
+# 评估参数
+evaluation:
+  metrics:
+    - RMSE
+    - MAE
+    - Success_Rate_5deg
+    - Success_Rate_3deg
+    - Success_Rate_1deg
+    - Resolution_Probability
+
+  snr_test_range: [-10, -5, 0, 5, 10, 15, 20]
+  snapshot_test_range: [10, 20, 50, 100, 200, 500]
+
+# 路径配置
+paths:
+  data_dir: ./data/processed
+  model_dir: ./results/models
+  log_dir: ./results/logs
+  figure_dir: ./results/figures
+  metrics_dir: ./results/metrics
