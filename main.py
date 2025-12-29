@@ -107,7 +107,7 @@ def generate_data(config):
             'save_dir': config['dataset']['save_dir']
         },
         'model': {
-            'grid_size': config['model']['params']['output_size']
+            'grid_size': config['model']['params']['grid_size']
         },
         'system': {
             'seed': config['system']['seed']
@@ -130,6 +130,9 @@ def generate_data(config):
 def train_model(config):
     """训练模型"""
     import torch
+    import pickle
+    from torch.utils.data import DataLoader
+    from src.utils import DOADataset, Trainer
 
     # 加载模型
     print(f"   加载模型: {config['model']['file']}.{config['model']['class']}")
@@ -139,9 +142,52 @@ def train_model(config):
     total_params = sum(p.numel() for p in model.parameters())
     print(f"   参数量: {total_params:,}")
 
-    # TODO: 实现完整训练流程
-    print(f"   训练配置: {config['training']['epochs']} epochs, batch_size={config['training']['batch_size']}")
-    print("   [训练流程待实现]")
+    # 加载数据
+    print("   加载训练数据...")
+    data_dir = config['dataset']['save_dir']
+
+    with open(f"{data_dir}/train_data.pkl", 'rb') as f:
+        train_data = pickle.load(f)
+    with open(f"{data_dir}/val_data.pkl", 'rb') as f:
+        val_data = pickle.load(f)
+
+    train_dataset = DOADataset(train_data, data_type='covariance')
+    val_dataset = DOADataset(val_data, data_type='covariance')
+
+    train_loader = DataLoader(
+        train_dataset,
+        batch_size=config['training']['batch_size'],
+        shuffle=True,
+        num_workers=config['system']['num_workers'],
+        pin_memory=True
+    )
+    val_loader = DataLoader(
+        val_dataset,
+        batch_size=config['training']['batch_size'],
+        shuffle=False,
+        num_workers=config['system']['num_workers'],
+        pin_memory=True
+    )
+
+    print(f"   训练样本: {len(train_dataset)}, 验证样本: {len(val_dataset)}")
+
+    # 训练配置
+    output_dir = config['experiment']['output_dir']
+    training_config = {
+        'model_name': config['model']['class'],
+        'batch_size': config['training']['batch_size'],
+        'num_epochs': config['training']['epochs'],
+        'learning_rate': config['training']['learning_rate'],
+        'weight_decay': config['training']['weight_decay'],
+        'save_dir': f"{output_dir}/models",
+        'log_dir': f"{output_dir}/logs",
+        'num_sources': config['dataset']['num_sources']
+    }
+
+    # 创建训练器并训练
+    print(f"   开始训练: {config['training']['epochs']} epochs")
+    trainer = Trainer(model, train_loader, val_loader, training_config)
+    trainer.train()
 
 
 def compare_methods(config):
