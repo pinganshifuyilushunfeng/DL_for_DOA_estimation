@@ -1,0 +1,142 @@
+# =============================================================================
+# 实验1：基线CNN模型对比实验
+# =============================================================================
+
+experiment:
+  name: "baseline_cnn_vs_traditional"
+  description: "基线CNN模型与传统算法性能对比"
+  output_dir: "results/exp1_baseline"
+
+# -----------------------------------------------------------------------------
+# 数据集配置
+# -----------------------------------------------------------------------------
+dataset:
+  # 阵列参数
+  num_antennas: 8
+  num_sources: 2
+  wavelength: 1.0
+  element_spacing: 0.5
+
+  # 信号参数
+  snapshots: 100
+  doa_range: [-90, 90]
+  min_separation: 10
+
+  # SNR配置（多样性）
+  snr:
+    train:
+      mode: "uniform"
+      range: [0, 20]
+    val:
+      mode: "uniform"
+      range: [0, 20]
+    test:
+      mode: "stratified"
+      range: [0, 20]
+      num_strata: 5
+
+  # 数据集大小
+  train_samples: 10000
+  val_samples: 2000
+  test_samples: 2000
+
+  # 保存路径
+  save_dir: "data/processed/exp1"
+
+# -----------------------------------------------------------------------------
+# 模型配置
+# -----------------------------------------------------------------------------
+model:
+  # 模型文件（直接指定py文件名）
+  file: "cnn_doa"  # 对应 src/models/cnn_doa.py
+
+  # 模型类名
+  class: "CNN_DOA"
+
+  # 模型参数
+  params:
+    conv_channels: [64, 128, 256]
+    fc_hidden: [512, 256]
+    dropout: [0.5, 0.3]
+    output_size: 181
+
+# -----------------------------------------------------------------------------
+# 训练配置
+# -----------------------------------------------------------------------------
+training:
+  epochs: 100
+  batch_size: 64
+  learning_rate: 0.001
+
+  # 优化器
+  optimizer: "Adam"
+  weight_decay: 1.0e-5
+
+  # 学习率调度
+  lr_scheduler:
+    type: "ReduceLROnPlateau"
+    patience: 5
+    factor: 0.5
+    min_lr: 1.0e-6
+
+  # 早停
+  early_stopping:
+    enabled: false
+    patience: 15
+
+  # 保存
+  save_best_only: true
+  log_interval: 1
+
+# -----------------------------------------------------------------------------
+# 对比算法配置
+# -----------------------------------------------------------------------------
+comparison:
+  # 深度学习
+  deep_learning:
+    enabled: true
+
+  # 传统算法
+  traditional:
+    - name: "MUSIC"
+      enabled: true
+      params:
+        angle_grid_size: 361
+
+    - name: "ESPRIT"
+      enabled: true
+      params:
+        method: "ls"
+
+    - name: "Capon"
+      enabled: true
+      params:
+        angle_grid_size: 361
+
+    - name: "Bartlett"
+      enabled: true
+      params:
+        angle_grid_size: 361
+
+  # 评估指标
+  metrics:
+    - "RMSE"
+    - "MAE"
+    - "Success_Rate_5deg"
+    - "Success_Rate_3deg"
+    - "Success_Rate_1deg"
+
+  # 可视化
+  visualize:
+    enabled: true
+    dpi: 300
+    num_samples: 6
+
+# -----------------------------------------------------------------------------
+# 系统配置
+# -----------------------------------------------------------------------------
+system:
+  device: "auto"
+  num_workers: 4
+  seed: 42
+  deterministic: true

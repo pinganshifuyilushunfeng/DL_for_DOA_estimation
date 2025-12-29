@@ -1,101 +1,279 @@
-# 基于深度学习的谱估计算法研究
+# DOA估计实验框架
 
-## 项目简介
+Direction of Arrival (DOA) Estimation Experiment Framework
 
-本项目实现了基于深度学习的谱估计算法，并与传统谱估计算法进行了全面对比分析。
+---
 
-## 目录结构
+## 特点
 
-```
-arrayprocess/
-├── src/                          # 源代码目录
-│   ├── traditional/              # 传统算法实现
-│   │   ├── music.py             # MUSIC算法
-│   │   ├── esprit.py            # ESPRIT算法
-│   │   ├── bartlett.py          # Bartlett算法
-│   │   └── capon.py             # Capon算法
-│   ├── models/                   # 深度学习模型
-│   │   ├── cnn_doa.py           # CNN-based DOA估计
-│   │   ├── rnn_doa.py           # RNN-based DOA估计
-│   │   └── hybrid_model.py      # 混合模型
-│   └── utils/                    # 工具函数
-│       ├── data_generator.py    # 数据生成
-│       ├── preprocessing.py     # 数据预处理
-│       ├── metrics.py           # 评估指标
-│       └── visualization.py     # 可视化工具
-├── data/                         # 数据目录
-│   ├── raw/                     # 原始数据
-│   └── processed/               # 处理后的数据
-├── results/                      # 结果目录
-│   ├── figures/                 # 图表
-│   ├── metrics/                 # 评估指标
-│   └── models/                  # 训练好的模型
-├── notebooks/                    # Jupyter notebooks
-├── config/                       # 配置文件
-│   └── config.yaml              # 实验配置
-├── train.py                      # 训练脚本
-├── evaluate.py                   # 评估脚本
-├── compare.py                    # 对比分析脚本
-├── requirements.txt              # Python依赖
-└── 实验报告.md                   # 实验报告文档
-```
+- **一个配置文件 = 一次完整实验**
+- **配置驱动**：通过YAML文件定义所有参数
+- **简单直接**：一个模型一个py文件，配置中直接指定
+- **完整流程**：数据生成 → 模型训练 → 性能对比
 
-## 安装依赖
+---
+
+## 快速开始
+
+### 1. 安装依赖
 
 ```bash
 pip install -r requirements.txt
 ```
 
-## 使用方法
-
-### 1. 数据生成
+### 2. 列出可用实验
 
 ```bash
-python -c "from src.utils.data_generator import generate_training_data; generate_training_data()"
+python main.py list
 ```
 
-### 2. 训练深度学习模型
+### 3. 运行实验
 
 ```bash
-python train.py --model cnn --epochs 100 --batch_size 64
+python main.py run configs/experiments/exp1_baseline.yaml
 ```
 
-### 3. 评估和对比
+---
+
+## 项目结构
+
+```
+arrayprocess/
+├── configs/
+│   └── experiments/           # 实验配置（一个文件=一次实验）
+│       └── exp1_baseline.yaml
+│
+├── src/
+│   ├── models/               # 模型文件（一个模型一个py文件）
+│   │   ├── cnn_doa.py       # CNN模型
+│   │   ├── rnn_doa.py       # RNN模型（可选）
+│   │   └── ...
+│   ├── traditional/          # 传统算法
+│   ├── data/
+│   │   └── generator.py     # 数据生成器
+│   └── utils/
+│
+├── main.py                   # 主入口
+└── README.md
+```
+
+---
+
+## 实验配置文件
+
+一个配置文件定义一次完整实验：
+
+```yaml
+experiment:
+  name: "实验名称"
+  description: "实验描述"
+  output_dir: "results/exp1"
+
+dataset:
+  num_antennas: 8
+  num_sources: 2
+  snr:
+    train:
+      range: [0, 20]
+    test:
+      mode: "stratified"  # 分层采样
+      num_strata: 5
+  train_samples: 10000
+  test_samples: 2000
+
+model:
+  file: "cnn_doa"      # 模型文件名（对应 src/models/cnn_doa.py）
+  class: "CNN_DOA"     # 模型类名
+  params:              # 模型参数
+    conv_channels: [64, 128, 256]
+    fc_hidden: [512, 256]
+    dropout: [0.5, 0.3]
+    output_size: 181
+
+training:
+  epochs: 100
+  batch_size: 64
+  learning_rate: 0.001
+  optimizer: "Adam"
+
+comparison:
+  traditional:
+    - name: "MUSIC"
+      enabled: true
+    - name: "ESPRIT"
+      enabled: true
+```
+
+---
+
+## 如何添加新模型
+
+### 方法1：创建新模型文件
+
+**步骤1：创建模型文件**
+
+```python
+# src/models/my_model.py
+import torch.nn as nn
+
+class MyModel(nn.Module):
+    def __init__(self, input_size, hidden_size, output_size):
+        super().__init__()
+        self.fc1 = nn.Linear(input_size, hidden_size)
+        self.fc2 = nn.Linear(hidden_size, output_size)
+
+    def forward(self, x):
+        x = self.fc1(x)
+        x = self.fc2(x)
+        return x
+```
+
+**步骤2：创建实验配置**
+
+```yaml
+# configs/experiments/exp2_my_model.yaml
+experiment:
+  name: "my_model_experiment"
+
+model:
+  file: "my_model"        # 对应 src/models/my_model.py
+  class: "MyModel"        # 模型类名
+  params:                 # 传递给 __init__ 的参数
+    input_size: 128
+    hidden_size: 256
+    output_size: 181
+```
+
+**步骤3：运行实验**
 
 ```bash
-python evaluate.py --model all
-python compare.py --output results/comparison.pdf
+python main.py run configs/experiments/exp2_my_model.yaml
 ```
 
-### 4. 查看结果
+### 方法2：使用现有模型，修改参数
 
-训练结果和对比分析图表保存在 `results/` 目录下。
+复制现有配置，只修改模型参数：
+
+```bash
+cp configs/experiments/exp1_baseline.yaml configs/experiments/exp2_larger_cnn.yaml
+```
+
+编辑 `exp2_larger_cnn.yaml`：
+
+```yaml
+model:
+  file: "cnn_doa"
+  class: "CNN_DOA"
+  params:
+    conv_channels: [128, 256, 512]  # 更大的网络
+    fc_hidden: [1024, 512]
+```
+
+---
 
 ## 算法说明
 
-### 传统算法
+### 深度学习方法
 
-1. **MUSIC (Multiple Signal Classification)**: 基于子空间分解的高分辨率谱估计
-2. **ESPRIT (Estimation of Signal Parameters via Rotational Invariance Techniques)**: 利用阵列旋转不变性
-3. **Bartlett**: 传统波束形成方法
-4. **Capon (MVDR)**: 最小方差无失真响应
+- **CNN-DOA**: 卷积神经网络，从协方差矩阵学习空间谱
 
-### 深度学习算法
+### 传统方法
 
-1. **CNN-based**: 利用卷积神经网络提取空间特征
-2. **RNN-based**: 利用循环神经网络处理时序信息
-3. **Hybrid**: 结合CNN和RNN的优势
+- **MUSIC**: 子空间分解，高分辨率
+- **ESPRIT**: 旋转不变性，无需谱搜索
+- **Capon**: 最小方差无失真响应
+- **Bartlett**: 传统波束形成器
 
-## 实验报告
+---
 
-详细的实验报告请查看 [实验报告.md](./实验报告.md)
+## 使用示例
 
-## 参考文献
+### 示例1：运行基线实验
 
-1. Schmidt, R. O. (1986). Multiple emitter location and signal parameter estimation
-2. Roy, R., & Kailath, T. (1989). ESPRIT-estimation of signal parameters via rotational invariance techniques
-3. 相关深度学习论文...
+```bash
+python main.py run configs/experiments/exp1_baseline.yaml
+```
 
-## 许可证
+### 示例2：查看所有实验
+
+```bash
+python main.py list
+```
+
+输出：
+```
+可用的实验配置:
+
+  [1] exp1_baseline.yaml
+      名称: baseline_cnn_vs_traditional
+      描述: 基线CNN模型与传统算法性能对比
+      模型: cnn_doa.CNN_DOA
+```
+
+### 示例3：修改SNR范围
+
+编辑配置文件：
+
+```yaml
+dataset:
+  snr:
+    train:
+      range: [5, 15]  # 改为5-15dB
+```
+
+### 示例4：创建对比实验
+
+```bash
+# 实验1：小网络
+cp exp1_baseline.yaml exp_small.yaml
+# 修改 conv_channels: [32, 64, 128]
+
+# 实验2：大网络
+cp exp1_baseline.yaml exp_large.yaml
+# 修改 conv_channels: [128, 256, 512]
+
+# 运行对比
+python main.py run configs/experiments/exp_small.yaml
+python main.py run configs/experiments/exp_large.yaml
+```
+
+---
+
+## 常见问题
+
+### Q: 如何修改数据集大小？
+
+编辑配置文件的 `dataset` 部分：
+
+```yaml
+dataset:
+  train_samples: 5000  # 改为5000
+  test_samples: 1000
+```
+
+### Q: 如何使用不同的传统算法？
+
+编辑配置文件的 `comparison.traditional` 部分：
+
+```yaml
+comparison:
+  traditional:
+    - name: "MUSIC"
+      enabled: true   # 启用
+    - name: "ESPRIT"
+      enabled: false  # 禁用
+```
+
+### Q: 实验结果保存在哪里？
+
+保存在配置文件指定的 `experiment.output_dir` 中：
+- `models/` - 训练的模型
+- `figures/` - 可视化图表
+- `reports/` - 对比报告
+- `logs/` - 训练日志
+
+---
+
+## License
 
 MIT License
