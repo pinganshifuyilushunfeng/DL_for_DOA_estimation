@@ -61,11 +61,11 @@ class ESPRIT:
         eigenvalues_phi = linalg.eigvals(Phi)
 
         # 从特征值计算DOA
-        # eigenvalue = exp(-j * pi * sin(theta))
-        # sin(theta) = -angle(eigenvalue) / pi
+        # 与数据生成器一致：eigenvalue = exp(+j * pi * sin(theta))
+        # sin(theta) = angle(eigenvalue) / pi
         doa_estimates = []
         for eigenvalue in eigenvalues_phi:
-            sin_theta = -np.angle(eigenvalue) / np.pi
+            sin_theta = np.angle(eigenvalue) / np.pi
             # 确保在有效范围内
             if abs(sin_theta) <= 1:
                 theta = np.arcsin(sin_theta)

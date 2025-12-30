@@ -38,7 +38,8 @@ class Trainer:
         self.model.to(self.device)
 
         # 损失函数和优化器
-        self.criterion = nn.MSELoss()
+        # 使用BCEWithLogitsLoss进行二分类，每个grid点独立判断是否有信号源
+        self.criterion = nn.BCEWithLogitsLoss()
         self.optimizer = optim.Adam(model.parameters(), lr=config['learning_rate'],
                                    weight_decay=config['weight_decay'])
         self.scheduler = optim.lr_scheduler.ReduceLROnPlateau(
@@ -124,17 +125,22 @@ class Trainer:
 
         return avg_loss, metrics
 
-    def _extract_doas_from_spectrum(self, spectrums):
-        """从谱中提取DOA角度"""
-        angles = np.linspace(-90, 90, spectrums.shape[1])
+    def _extract_doas_from_spectrum(self, logits):
+        """从logits中提取DOA角度"""
+        # 将logits转换为概率
+        import torch.nn.functional as F_func
+        probs = torch.sigmoid(torch.from_numpy(logits)).numpy()
+
+        angles = np.linspace(-90, 90, logits.shape[1])
         doas_list = []
 
-        for spectrum in spectrums:
-            # 找到峰值
+        for prob in probs:
+            # 找到概率超过阈值的点（或找峰值）
+            # 方法1: 找峰值
             peaks = []
-            for i in range(1, len(spectrum) - 1):
-                if spectrum[i] > spectrum[i-1] and spectrum[i] > spectrum[i+1]:
-                    peaks.append((spectrum[i], angles[i]))
+            for i in range(1, len(prob) - 1):
+                if prob[i] > prob[i-1] and prob[i] > prob[i+1]:
+                    peaks.append((prob[i], angles[i]))
 
             # 取最大的num_sources个峰
             peaks.sort(reverse=True)

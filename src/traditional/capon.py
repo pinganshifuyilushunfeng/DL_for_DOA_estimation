@@ -91,8 +91,8 @@ class Capon:
         """
         angle_rad = np.deg2rad(angle)
         n = np.arange(self.num_antennas)
-        # 假设半波长间距
-        a = np.exp(-1j * np.pi * n * np.sin(angle_rad))
+        # 与数据生成器保持一致：exp(+j*phase)
+        a = np.exp(1j * np.pi * n * np.sin(angle_rad))
         return a.reshape(-1, 1)
 
     def _find_peaks(self, spectrum, angles, num_peaks):

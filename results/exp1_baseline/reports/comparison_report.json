@@ -1,0 +1,46 @@
+{
+  "experiment": "baseline_cnn_vs_traditional",
+  "description": "基线CNN模型与传统算法性能对比",
+  "dataset": {
+    "num_antennas": 8,
+    "num_sources": 2,
+    "test_samples": 2000
+  },
+  "metrics": {
+    "CNN_DOA": {
+      "RMSE": 30.557269864556392,
+      "MAE": 9.422047109424655,
+      "Success_Rate_5deg": 78.9,
+      "Success_Rate_3deg": 69.45,
+      "Success_Rate_1deg": 30.25
+    },
+    "MUSIC": {
+      "RMSE": 21.059610857160703,
+      "MAE": 4.458736427323646,
+      "Success_Rate_5deg": 93.7,
+      "Success_Rate_3deg": 92.75,
+      "Success_Rate_1deg": 85.55
+    },
+    "ESPRIT": {
+      "RMSE": 22.65800262572023,
+      "MAE": 4.621117456470715,
+      "Success_Rate_5deg": 93.95,
+      "Success_Rate_3deg": 92.60000000000001,
+      "Success_Rate_1deg": 84.0
+    },
+    "Capon": {
+      "RMSE": 22.20712340796628,
+      "MAE": 5.549041454113959,
+      "Success_Rate_5deg": 90.2,
+      "Success_Rate_3deg": 89.0,
+      "Success_Rate_1deg": 82.1
+    },
+    "Bartlett": {
+      "RMSE": 30.30613716652374,
+      "MAE": 10.871018003468473,
+      "Success_Rate_5deg": 77.35,
+      "Success_Rate_3deg": 75.25,
+      "Success_Rate_1deg": 65.55
+    }
+  }
+}

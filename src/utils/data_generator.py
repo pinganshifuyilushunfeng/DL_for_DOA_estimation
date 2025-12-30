@@ -143,26 +143,30 @@ class DOADataGenerator:
 
     def _generate_spectrum_label(self, doas, grid_size=181):
         """
-        生成谱标签（高斯峰）
+        生成谱标签（二元分类标签）
 
         Args:
             doas: DOA角度列表
             grid_size: 网格大小
 
         Returns:
-            spectrum: 谱标签
+            spectrum: 二元标签 (0或1)，1表示该角度有信号源
         """
         angles = np.linspace(-90, 90, grid_size)
         spectrum = np.zeros(grid_size)
 
-        # 在每个DOA位置生成高斯峰
-        sigma = 5  # 高斯峰的标准差
+        # 方法1: 硬标签 - 只在最近的grid点标记为1
+        # for doa in doas:
+        #     idx = np.argmin(np.abs(angles - doa))
+        #     spectrum[idx] = 1.0
+
+        # 方法2: 软标签 - 在DOA附近的几个点都标记（使用窄高斯）
+        # 这样可以提供更多的梯度信息，帮助训练
+        sigma = 2.0  # 较小的标准差，使标签更集中
         for doa in doas:
             gaussian = np.exp(-((angles - doa) ** 2) / (2 * sigma ** 2))
-            spectrum += gaussian
+            spectrum = np.maximum(spectrum, gaussian)  # 使用maximum避免重叠区域过大
 
-        # 归一化
-        spectrum = spectrum / np.max(spectrum)
         return spectrum
 
 

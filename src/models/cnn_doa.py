@@ -48,7 +48,8 @@ class CNN_DOA(nn.Module):
         self.fc2 = nn.Linear(512, 256)
         self.dropout2 = nn.Dropout(0.3)
 
-        # 输出层：谱预测
+        # 输出层：每个grid点的二分类（logits输出，不加sigmoid）
+        # 使用BCEWithLogitsLoss时不需要在模型中加sigmoid
         self.fc_spectrum = nn.Linear(256, grid_size)
 
     def forward(self, x):
@@ -59,7 +60,8 @@ class CNN_DOA(nn.Module):
             x: 输入张量 (batch_size, 2, num_antennas, num_antennas)
 
         Returns:
-            spectrum: 预测的谱 (batch_size, grid_size)
+            logits: 每个角度的logits (batch_size, grid_size)
+                   使用BCEWithLogitsLoss训练，推理时需要sigmoid转为概率
         """
         # 卷积层
         x = F.relu(self.bn1(self.conv1(x)))
@@ -76,10 +78,10 @@ class CNN_DOA(nn.Module):
         x = F.relu(self.fc2(x))
         x = self.dropout2(x)
 
-        # 输出谱
-        spectrum = self.fc_spectrum(x)
+        # 输出logits（不加sigmoid，交给BCEWithLogitsLoss处理）
+        logits = self.fc_spectrum(x)
 
-        return spectrum
+        return logits
 
 
 class DeepCNN_DOA(nn.Module):
@@ -111,6 +113,7 @@ class DeepCNN_DOA(nn.Module):
         self.dropout1 = nn.Dropout(0.5)
         self.fc2 = nn.Linear(512, 256)
         self.dropout2 = nn.Dropout(0.3)
+        # 输出logits用于二分类
         self.fc_spectrum = nn.Linear(256, grid_size)
 
     def _make_res_block(self, in_channels, out_channels):

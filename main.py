@@ -49,8 +49,15 @@ def load_model(config):
     return model
 
 
-def run_experiment(config_path):
-    """运行完整实验"""
+def run_experiment(config_path, skip_train=False, skip_data=False, only_compare=False):
+    """运行实验
+
+    Args:
+        config_path: 配置文件路径
+        skip_train: 跳过训练步骤
+        skip_data: 跳过数据生成步骤
+        only_compare: 仅运行对比评估
+    """
     config = load_experiment_config(config_path)
 
     exp_name = config['experiment']['name']
@@ -68,17 +75,28 @@ def run_experiment(config_path):
     os.makedirs(f"{output_dir}/figures", exist_ok=True)
     os.makedirs(f"{output_dir}/reports", exist_ok=True)
 
-    # 1. 生成数据
-    print("[1/3] 生成数据...")
-    generate_data(config)
+    if only_compare:
+        # 仅运行对比评估
+        print("[1/1] 对比评估...")
+        compare_methods(config)
+    else:
+        # 1. 生成数据
+        if not skip_data:
+            print("[1/3] 生成数据...")
+            generate_data(config)
+        else:
+            print("[1/3] 跳过数据生成（使用已有数据）")
 
-    # 2. 训练模型
-    print("\n[2/3] 训练模型...")
-    train_model(config)
+        # 2. 训练模型
+        if not skip_train:
+            print("\n[2/3] 训练模型...")
+            train_model(config)
+        else:
+            print("\n[2/3] 跳过模型训练（使用已有模型）")
 
-    # 3. 对比评估
-    print("\n[3/3] 对比评估...")
-    compare_methods(config)
+        # 3. 对比评估
+        print("\n[3/3] 对比评估...")
+        compare_methods(config)
 
     print(f"\n{'='*80}")
     print(f"✅ 实验完成！")
@@ -192,14 +210,22 @@ def train_model(config):
 
 def compare_methods(config):
     """对比所有方法"""
+    from src.utils.comparator import DOAComparator
+
     print(f"   深度学习: {config['model']['class']}")
     print(f"   传统算法: ", end="")
 
     traditional = [alg['name'] for alg in config['comparison']['traditional'] if alg['enabled']]
     print(", ".join(traditional))
 
-    # TODO: 实现对比评估
-    print("   [对比评估待实现]")
+    # 加载模型
+    model = load_model(config)
+
+    # 创建对比器并运行
+    comparator = DOAComparator(config)
+    results, metrics = comparator.run_comparison(model)
+
+    return results, metrics
 
 
 def list_experiments():
@@ -241,8 +267,14 @@ def main():
   # 列出所有实验
   python main.py list
 
-  # 运行实验
+  # 运行完整实验（数据生成 + 训练 + 对比）
   python main.py run configs/experiments/exp1_baseline.yaml
+
+  # 只训练模型（跳过数据生成）
+  python main.py train configs/experiments/exp1_baseline.yaml
+
+  # 只运行对比评估（使用已训练模型）
+  python main.py compare configs/experiments/exp1_baseline.yaml
 
   # 查看帮助
   python main.py --help
@@ -251,9 +283,19 @@ def main():
 
     subparsers = parser.add_subparsers(dest='command', help='命令')
 
-    # run命令
-    parser_run = subparsers.add_parser('run', help='运行实验')
+    # run命令 - 运行完整实验
+    parser_run = subparsers.add_parser('run', help='运行完整实验（数据生成 + 训练 + 对比）')
     parser_run.add_argument('config', help='实验配置文件路径')
+    parser_run.add_argument('--skip-data', action='store_true', help='跳过数据生成')
+    parser_run.add_argument('--skip-train', action='store_true', help='跳过模型训练')
+
+    # train命令 - 只训练
+    parser_train = subparsers.add_parser('train', help='只训练模型（假设数据已生成）')
+    parser_train.add_argument('config', help='实验配置文件路径')
+
+    # compare命令 - 只对比
+    parser_compare = subparsers.add_parser('compare', help='只运行对比评估（假设模型已训练）')
+    parser_compare.add_argument('config', help='实验配置文件路径')
 
     # list命令
     subparsers.add_parser('list', help='列出所有可用实验')
@@ -261,7 +303,22 @@ def main():
     args = parser.parse_args()
 
     if args.command == 'run':
-        run_experiment(args.config)
+        run_experiment(args.config,
+                      skip_train=args.skip_train,
+                      skip_data=args.skip_data)
+    elif args.command == 'train':
+        # 只训练（假设数据已存在）
+        config = load_experiment_config(args.config)
+        print(f"\n{'='*80}")
+        print(f"  训练模型: {config['experiment']['name']}")
+        print(f"{'='*80}\n")
+        train_model(config)
+        print(f"\n{'='*80}")
+        print(f"✅ 训练完成！")
+        print(f"{'='*80}\n")
+    elif args.command == 'compare':
+        # 只对比评估
+        run_experiment(args.config, only_compare=True)
     elif args.command == 'list':
         list_experiments()
     else:
