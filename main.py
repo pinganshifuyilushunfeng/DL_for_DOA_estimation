@@ -122,7 +122,10 @@ def generate_data(config):
             'train_samples': config['dataset']['train_samples'],
             'val_samples': config['dataset']['val_samples'],
             'test_samples': config['dataset']['test_samples'],
-            'save_dir': config['dataset']['save_dir']
+            'save_dir': config['dataset']['save_dir'],
+            # 🆕 测试集SNR配置（分层采样）
+            'test_snr_range': config['dataset']['snr']['test']['range'],
+            'test_num_strata': config['dataset']['snr']['test']['num_strata']
         },
         'model': {
             'grid_size': config['model']['params']['grid_size']

@@ -216,19 +216,53 @@ class DOADataset(Dataset):
         }
 
 
-def generate_training_data(save_dir='./data/processed'):
-    """生成训练、验证和测试数据集"""
+def generate_training_data(config=None, save_dir='./data/processed'):
+    """
+    生成训练、验证和测试数据集
+
+    Args:
+        config: 配置字典（可选）。如果提供，将从配置中读取参数；否则使用默认值
+        save_dir: 保存目录（如果config提供，将从config中读取）
+    """
+    # 如果提供了配置，从配置中读取参数
+    if config is not None:
+        dataset_cfg = config.get('dataset', {})
+        num_antennas = dataset_cfg.get('num_antennas', 8)
+        num_sources = dataset_cfg.get('num_sources', 2)
+        num_snapshots = dataset_cfg.get('snapshots', 100)
+
+        train_samples = dataset_cfg.get('train_samples', 10000)
+        val_samples = dataset_cfg.get('val_samples', 2000)
+        test_samples = dataset_cfg.get('test_samples', 2000)
+
+        snr_range = tuple(dataset_cfg.get('snr', {}).get('train', {}).get('range', [-5, 20]))
+        angle_range = tuple(dataset_cfg.get('doa_range', [-60, 60]))
+        min_angle_sep = dataset_cfg.get('min_separation', 10)
+
+        save_dir = dataset_cfg.get('save_dir', save_dir)
+    else:
+        # 使用默认值
+        num_antennas = 8
+        num_sources = 2
+        num_snapshots = 100
+        train_samples = 10000
+        val_samples = 2000
+        test_samples = 2000
+        snr_range = (-5, 20)
+        angle_range = (-60, 60)
+        min_angle_sep = 10
+
     os.makedirs(save_dir, exist_ok=True)
 
-    generator = DOADataGenerator(num_antennas=8, num_sources=2, num_snapshots=100)
+    generator = DOADataGenerator(num_antennas=num_antennas, num_sources=num_sources, num_snapshots=num_snapshots)
 
     # 训练集
     print("\n=== Generating Training Set ===")
     train_data = generator.generate_dataset(
-        num_samples=10000,
-        snr_range=(-5, 20),
-        angle_range=(-60, 60),
-        min_angle_sep=10
+        num_samples=train_samples,
+        snr_range=snr_range,
+        angle_range=angle_range,
+        min_angle_sep=min_angle_sep
     )
     with open(os.path.join(save_dir, 'train_data.pkl'), 'wb') as f:
         pickle.dump(train_data, f)
@@ -236,10 +270,10 @@ def generate_training_data(save_dir='./data/processed'):
     # 验证集
     print("\n=== Generating Validation Set ===")
     val_data = generator.generate_dataset(
-        num_samples=2000,
-        snr_range=(-5, 20),
-        angle_range=(-60, 60),
-        min_angle_sep=10
+        num_samples=val_samples,
+        snr_range=snr_range,
+        angle_range=angle_range,
+        min_angle_sep=min_angle_sep
     )
     with open(os.path.join(save_dir, 'val_data.pkl'), 'wb') as f:
         pickle.dump(val_data, f)
@@ -247,10 +281,10 @@ def generate_training_data(save_dir='./data/processed'):
     # 测试集
     print("\n=== Generating Test Set ===")
     test_data = generator.generate_dataset(
-        num_samples=2000,
-        snr_range=(-5, 20),
-        angle_range=(-60, 60),
-        min_angle_sep=10
+        num_samples=test_samples,
+        snr_range=snr_range,
+        angle_range=angle_range,
+        min_angle_sep=min_angle_sep
     )
     with open(os.path.join(save_dir, 'test_data.pkl'), 'wb') as f:
         pickle.dump(test_data, f)
@@ -259,4 +293,22 @@ def generate_training_data(save_dir='./data/processed'):
 
 
 if __name__ == "__main__":
-    generate_training_data()
+    import argparse
+    import yaml
+
+    parser = argparse.ArgumentParser(description='Generate DOA training data')
+    parser.add_argument('--config', type=str, default=None,
+                       help='Path to configuration file (optional)')
+    parser.add_argument('--save_dir', type=str, default='./data/processed',
+                       help='Save directory (overrides config)')
+
+    args = parser.parse_args()
+
+    # 如果提供了配置文件，加载它
+    config = None
+    if args.config:
+        print(f"Loading configuration from {args.config}")
+        with open(args.config, 'r', encoding='utf-8') as f:
+            config = yaml.safe_load(f)
+
+    generate_training_data(config=config, save_dir=args.save_dir)

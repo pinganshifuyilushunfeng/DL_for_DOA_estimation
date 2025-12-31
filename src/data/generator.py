@@ -25,6 +25,10 @@ class DOADataGenerator:
         self.snr_range = config['data']['snr_range']
         self.save_dir = config['data']['save_dir']
 
+        # 测试集分层配置（如果配置中有的话）
+        self.test_num_strata = config['data'].get('test_num_strata', 5)
+        self.test_snr_range = config['data'].get('test_snr_range', self.snr_range)
+
         # 设置随机种子
         np.random.seed(config['system']['seed'])
 
@@ -144,8 +148,12 @@ class DOADataGenerator:
         # 测试集使用分层采样以强调SNR多样性
         if split == 'test':
             print(f"  🎯 测试集采用分层SNR采样")
-            # 定义5个SNR层
-            snr_strata = [[0, 4], [4, 8], [8, 12], [12, 16], [16, 20]]
+            # 根据配置动态生成SNR分层
+            snr_min, snr_max = self.test_snr_range
+            num_strata = self.test_num_strata
+            strata_width = (snr_max - snr_min) / num_strata
+            snr_strata = [[snr_min + i * strata_width, snr_min + (i + 1) * strata_width]
+                          for i in range(num_strata)]
             samples_list = self.generate_stratified_samples(num_samples, snr_strata)
 
             # 整理数据
@@ -193,12 +201,17 @@ class DOADataGenerator:
         # 如果是测试集，显示每层的统计
         if split == 'test':
             print(f"\n  📊 测试集SNR分布:")
-            snr_strata = [[0, 4], [4, 8], [8, 12], [12, 16], [16, 20]]
+            # 使用之前生成的分层
+            snr_min, snr_max = self.test_snr_range
+            num_strata = self.test_num_strata
+            strata_width = (snr_max - snr_min) / num_strata
+            snr_strata = [[snr_min + i * strata_width, snr_min + (i + 1) * strata_width]
+                          for i in range(num_strata)]
             for i, (snr_low, snr_high) in enumerate(snr_strata):
                 mask = (data['snrs'] >= snr_low) & (data['snrs'] < snr_high)
                 count = np.sum(mask)
                 avg_snr = data['snrs'][mask].mean() if count > 0 else 0
-                print(f"     层{i+1} [{snr_low:>2}, {snr_high:>2}] dB: {count:>4} 样本 (平均SNR: {avg_snr:.2f} dB)")
+                print(f"     层{i+1} [{snr_low:>5.1f}, {snr_high:>5.1f}] dB: {count:>4} 样本 (平均SNR: {avg_snr:.2f} dB)")
 
         # 保存
         os.makedirs(self.save_dir, exist_ok=True)
