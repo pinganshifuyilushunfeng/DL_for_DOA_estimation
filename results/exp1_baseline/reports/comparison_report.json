@@ -8,11 +8,11 @@
   },
   "metrics": {
     "CNN_DOA": {
-      "RMSE": 30.557269864556392,
-      "MAE": 9.422047109424655,
-      "Success_Rate_5deg": 78.9,
-      "Success_Rate_3deg": 69.45,
-      "Success_Rate_1deg": 30.25
+      "RMSE": 22.28159402576191,
+      "MAE": 4.833967076485598,
+      "Success_Rate_5deg": 94.55,
+      "Success_Rate_3deg": 92.45,
+      "Success_Rate_1deg": 73.85000000000001
     },
     "MUSIC": {
       "RMSE": 21.059610857160703,
