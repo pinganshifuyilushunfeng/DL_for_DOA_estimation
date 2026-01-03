@@ -1,0 +1,46 @@
+{
+  "experiment": "enhanced_deepcnn_vs_traditional",
+  "description": "增强型DeepCNN模型与传统算法性能对比 - 大规模数据集",
+  "dataset": {
+    "num_antennas": 8,
+    "num_sources": 2,
+    "test_samples": 4998
+  },
+  "metrics": {
+    "CNN_DOA": {
+      "RMSE": 19.65434611192603,
+      "MAE": 3.980544840569251,
+      "Success_Rate_5deg": 94.43777511004402,
+      "Success_Rate_3deg": 91.51660664265707,
+      "Success_Rate_1deg": 72.66906762705082
+    },
+    "MUSIC": {
+      "RMSE": 21.14200968379224,
+      "MAE": 4.994722090806095,
+      "Success_Rate_5deg": 91.23649459783914,
+      "Success_Rate_3deg": 89.27571028411364,
+      "Success_Rate_1deg": 77.4109643857543
+    },
+    "ESPRIT": {
+      "RMSE": 22.526254738915643,
+      "MAE": 5.176135047448425,
+      "Success_Rate_5deg": 90.73629451780712,
+      "Success_Rate_3deg": 87.4749899959984,
+      "Success_Rate_1deg": 73.54941976790717
+    },
+    "Capon": {
+      "RMSE": 22.185159765960574,
+      "MAE": 5.969995153407115,
+      "Success_Rate_5deg": 88.17527010804321,
+      "Success_Rate_3deg": 85.85434173669468,
+      "Success_Rate_1deg": 74.46978791516607
+    },
+    "Bartlett": {
+      "RMSE": 28.918833253290295,
+      "MAE": 10.443891269972632,
+      "Success_Rate_5deg": 76.79071628651461,
+      "Success_Rate_3deg": 73.52941176470588,
+      "Success_Rate_1deg": 58.08323329331733
+    }
+  }
+}
